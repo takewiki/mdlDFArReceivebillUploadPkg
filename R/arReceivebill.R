@@ -39,8 +39,8 @@ WHERE b.FPostDate IS NULL;")
 
   tsda::mysql_update2(token = dms_token,sql_str =sql1 )
 
-  sql2 = paste0("        insert into rds_erp_byd_src_t_ar_receivebill_list
-select ROW_NUMBER() OVER (ORDER BY  FPostDate,FGLNumber )+ IFNULL((SELECT MAX(fid) FROM rds_erp_byd_src_t_ar_receivebill_list), 0) as FID ,
+  sql2 = paste0("     insert into rds_erp_byd_src_t_ar_receivebill_list
+select ROW_NUMBER() OVER (ORDER BY FPostDate,FGLNumber )+ IFNULL((SELECT MAX(fid) FROM rds_erp_byd_src_t_ar_receivebill_list), 0) as FID ,
 FGLNumber	,
 FGLName	,
 FCustomerNumber	,
@@ -57,13 +57,18 @@ FOriginBillNo	,
 FCompanyNumber	,
 FCompanyName	,
 FDebitAmt	,
-FCreditAmt
+FCreditAmt	,
+FCompanyCurrencyBalance,
+FTransactionCurrencyDebitAmount,
+FTransactionCurrencyCreditAmount,
+FTransactionCurrencyBalance
 from rds_erp_byd_src_t_ar_receivebill_list_input
                 ")
   tsda::mysql_update2(token = dms_token,sql_str =sql2)
 
 
-  sql3 = paste0("        insert into rds_erp_byd_src_t_ar_receivebill
+  sql3 = paste0("
+  insert into rds_erp_byd_src_t_ar_receivebill
 SELECT
 ROW_NUMBER() OVER (ORDER BY  FPostDate,FGLNumber)+IFNULL((SELECT MAX(fid) FROM rds_erp_byd_src_t_ar_receivebill), 0) as	FID	,
 '' as FBILLNO,
@@ -83,7 +88,7 @@ FOriginBillNo, FCompanyNumber, FCompanyName, FDebitAmt, FCreditAmt
                 ")
   tsda::mysql_update2(token = dms_token,sql_str =sql3)
 
-  sql4 = paste0("  insert into rds_erp_byd_src_t_ar_receivebillentry
+  sql4 = paste0(" insert into rds_erp_byd_src_t_ar_receivebillentry
 select
 ROW_NUMBER() OVER (ORDER BY FPostDate,FGLNumber)+IFNULL((SELECT MAX(fentryid) FROM rds_erp_byd_src_t_ar_receivebillentry), 0) as fentryid,
 '' as FBILLNO,
@@ -107,6 +112,10 @@ NULLIF(REPLACE(REPLACE(SUBSTRING_INDEX(FDebitAmt, ' ', 1), '#', ''), ',', ''), '
 NULLIF(REPLACE(REPLACE(SUBSTRING_INDEX(FCreditAmt, ' ', 1), '#', ''), ',', ''), '') AS FCreditAmt,
 SUBSTRING_INDEX(isnull(FDebitAmt), ' ', -1) as FDebitCURRENCY,
 SUBSTRING_INDEX(isnull(FCreditAmt), ' ', -1) as FCreditCURRENCY,
+FCompanyCurrencyBalance,
+FTransactionCurrencyDebitAmount,
+FTransactionCurrencyCreditAmount,
+FTransactionCurrencyBalance,
 ''	as	FSrcBillName	,
 ''	as	FSrcBillNo	,
 0	as	FSrcSeq	,
@@ -156,7 +165,11 @@ FOriginBillNo	as	原始单据编号	,
 FCompanyNumber	as	公司编码	,
 FCompanyName	as	公司名称	,
 FDebitAmt	as	公司货币借方金额	,
-FCreditAmt	as	公司货币贷方金额
+FCreditAmt	as	公司货币贷方金额	,
+FCompanyCurrencyBalance as 公司货币余额,
+FTransactionCurrencyDebitAmount as 交易货币借方金额,
+FTransactionCurrencyCreditAmount as 交易货币贷方金额,
+FTransactionCurrencyBalance as 交易货币余额
 from rds_erp_byd_src_t_ar_receivebill_list
 WHERE cast(FPostDate as date) >= '",FStartDate,"' AND cast(FPostDate as date)  <= '",FEndDate,"';
 
